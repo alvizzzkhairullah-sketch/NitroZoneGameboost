@@ -1,0 +1,157 @@
+package com.nitrozone.space;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.net.Uri;
+import android.os.Bundle;
+import android.provider.Settings;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+import java.util.HashMap;
+import java.util.Map;
+
+public class SettingsActivity extends Activity {
+    SharedPreferences sp;
+    int accent;
+    LinearLayout box;
+
+    int dp(float v) { return UI.dp(this, v); }
+    void touch() { OverlayService.refresh(this); }
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        sp = Cfg.sp(this);
+        accent = Cfg.accent(this);
+        ScrollView sv = new ScrollView(this);
+        sv.setBackgroundColor(UI.BG);
+        box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(40), dp(20), dp(40), dp(40));
+        sv.addView(box);
+        setContentView(sv);
+        TextView title = UI.text(this, "SETTINGS", 22, Color.WHITE, true);
+        title.setTypeface(Typeface.DEFAULT, Typeface.BOLD_ITALIC);
+        box.addView(title);
+        buildOverlay();
+        buildHud();
+        buildCross();
+        buildSide();
+        loadModule();
+    }
+
+    void bool(String key, boolean v) { sp.edit().putBoolean(key, v).apply(); touch(); }
+    void num(String key, int v) { sp.edit().putInt(key, v).apply(); touch(); }
+
+    void buildOverlay() {
+        box.addView(UI.header(this, "OVERLAY", accent));
+        box.addView(UI.row(this, "Overlay service", "HUD, crosshair, sidebar (aktif saat game berjalan)",
+                UI.toggle(this, sp.getBoolean("overlay", true), accent, on -> {
+                    sp.edit().putBoolean("overlay", on).apply();
+                    Sh.bg(() -> Sh.nz("cfg overlay " + (on ? 1 : 0)));
+                    if (on) {
+                        if (!Settings.canDrawOverlays(this)) {
+                            Toast.makeText(this, "Izinkan 'tampil di atas app lain'", Toast.LENGTH_LONG).show();
+                            startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
+                        } else {
+                            try { startForegroundService(new Intent(this, OverlayService.class)); } catch (Exception e) { }
+                        }
+                    } else {
+                        stopService(new Intent(this, OverlayService.class));
+                    }
+                })));
+        TextView perm = UI.text(this, "Buka izin overlay", 13, Color.WHITE, true);
+        perm.setBackground(UI.rect(0xFF23232C, dp(4)));
+        perm.setPadding(dp(14), dp(10), dp(14), dp(10));
+        perm.setOnClickListener(v -> startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()))));
+        box.addView(perm);
+        box.addView(UI.row(this, "Selalu tampil (mode tes)", "Tampilkan overlay walau bukan di game",
+                UI.toggle(this, sp.getBoolean("hud_always", false), accent, on -> bool("hud_always", on))));
+    }
+
+    void buildHud() {
+        box.addView(UI.header(this, "LIVE HUD", accent));
+        box.addView(UI.row(this, "Tampilkan HUD", "Geser HUD dengan jari untuk memindahkan, tap panah untuk ringkas",
+                UI.toggle(this, sp.getBoolean("hud", true), accent, on -> bool("hud", on))));
+        String[] names = {"CPU", "GPU", "RAM", "Baterai", "Suhu", "FPS"};
+        for (int i = 0; i < names.length; i++) {
+            final int idx = i;
+            boolean on = (sp.getInt("hud_items", 63) >> i & 1) == 1;
+            box.addView(UI.row(this, names[i], null, UI.toggle(this, on, accent, v -> {
+                int m = sp.getInt("hud_items", 63);
+                m = v ? (m | (1 << idx)) : (m & ~(1 << idx));
+                num("hud_items", m);
+            })));
+        }
+        box.addView(UI.seek(this, "Opacity HUD", 20, 100, sp.getInt("hud_opacity", 85), accent, v -> num("hud_opacity", v)));
+        box.addView(UI.seek(this, "Ukuran teks HUD", 9, 20, sp.getInt("hud_size", 12), accent, v -> num("hud_size", v)));
+        TextView rst = UI.text(this, "Reset posisi HUD", 13, Color.WHITE, true);
+        rst.setBackground(UI.rect(0xFF23232C, dp(4)));
+        rst.setPadding(dp(14), dp(10), dp(14), dp(10));
+        rst.setOnClickListener(v -> {
+            sp.edit().remove("hud_x").remove("hud_y").apply();
+            touch();
+        });
+        box.addView(rst);
+    }
+
+    void buildCross() {
+        box.addView(UI.header(this, "CROSSHAIR", accent));
+        box.addView(UI.row(this, "Crosshair", null,
+                UI.toggle(this, sp.getBoolean("cross", false), accent, on -> bool("cross", on))));
+        box.addView(UI.segmented(this, new String[]{"Dot", "Cross", "Circle"}, sp.getInt("style", 1), accent, true, i -> num("style", i)));
+        box.addView(UI.seek(this, "Ukuran", 10, 80, sp.getInt("size", 24), accent, v -> num("size", v)));
+        box.addView(UI.seek(this, "Opacity", 20, 100, sp.getInt("cross_opacity", 100), accent, v -> num("cross_opacity", v)));
+        LinearLayout pal = new LinearLayout(this);
+        pal.setPadding(0, dp(8), 0, 0);
+        int[] cols = {Color.RED, Color.GREEN, Color.CYAN, Color.YELLOW, Color.WHITE, Color.MAGENTA};
+        for (final int c : cols) {
+            View sw = new View(this);
+            sw.setBackground(UI.rect(c, dp(4)));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(34), dp(34));
+            lp.rightMargin = dp(8);
+            sw.setOnClickListener(v -> num("color", c));
+            pal.addView(sw, lp);
+        }
+        box.addView(pal);
+    }
+
+    void buildSide() {
+        box.addView(UI.header(this, "SIDEBAR (PANEL DALAM GAME)", accent));
+        box.addView(UI.row(this, "Sidebar", "Tarik/tap pegangan di tepi layar untuk membuka panel",
+                UI.toggle(this, sp.getBoolean("side_enabled", true), accent, on -> bool("side_enabled", on))));
+        box.addView(UI.segmented(this, new String[]{"Kiri", "Kanan"}, sp.getInt("side", 1), accent, true, i -> num("side", i)));
+        box.addView(UI.seek(this, "Ketebalan pegangan (dp)", 4, 24, sp.getInt("side_thick", 10), accent, v -> num("side_thick", v)));
+        box.addView(UI.seek(this, "Panjang pegangan (% tinggi layar)", 15, 100, sp.getInt("side_len", 35), accent, v -> num("side_len", v)));
+        box.addView(UI.seek(this, "Posisi vertikal (%)", 10, 90, sp.getInt("side_pos", 50), accent, v -> num("side_pos", v)));
+        box.addView(UI.seek(this, "Opacity pegangan", 20, 100, sp.getInt("side_alpha", 60), accent, v -> num("side_alpha", v)));
+        box.addView(UI.seek(this, "Opacity panel", 40, 100, sp.getInt("panel_alpha", 92), accent, v -> num("panel_alpha", v)));
+    }
+
+    void loadModule() {
+        Sh.bg(() -> {
+            final String cfg = Sh.run("cat /data/adb/nitrozone/config");
+            final String uid = Sh.run("id -u");
+            runOnUiThread(() -> {
+                final Map<String, String> m = new HashMap<>();
+                for (String l : cfg.split("\n")) {
+                    int i = l.indexOf('=');
+                    if (i > 0) m.put(l.substring(0, i), l.substring(i + 1).trim());
+                }
+                box.addView(UI.header(this, "MODULE", accent));
+                String st = !"0".equals(uid) ? "Root tidak tersedia" : (cfg.isEmpty() ? "Modul tidak ditemukan" : "Modul aktif");
+                box.addView(UI.text(this, st, 13, UI.MUTED, false));
+                box.addView(UI.row(this, "Auto boost", "Aktifkan boost otomatis saat game di daftar dibuka",
+                        UI.toggle(this, !"0".equals(m.get("auto")), accent, on -> Sh.bg(() -> Sh.nz("cfg auto " + (on ? 1 : 0))))));
+                box.addView(UI.row(this, "Unlock thermal (Extreme)", "Matikan thermal engine & zona suhu CPU/GPU. Zona baterai tetap aktif",
+                        UI.toggle(this, !"0".equals(m.get("thermal")), accent, on -> Sh.bg(() -> Sh.nz("cfg thermal " + (on ? 1 : 0))))));
+            });
+        });
+    }
+}

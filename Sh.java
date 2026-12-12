@@ -15,6 +15,9 @@ final class Sh {
     private static BufferedWriter in;
     private static BufferedReader out;
 
+    static volatile String lastErr = "";
+    private static final String[] SU = {"su", "/system/bin/su", "/system/xbin/su", "/sbin/su"};
+
     static void bg(Runnable r) { EX.execute(r); }
 
     private static void ensure() throws Exception {
@@ -24,9 +27,20 @@ final class Sh {
             if (alive) return;
             proc = null;
         }
-        ProcessBuilder pb = new ProcessBuilder("su");
-        pb.redirectErrorStream(true);
-        proc = pb.start();
+        Exception fail = null;
+        for (String su : SU) {
+            try {
+                ProcessBuilder pb = new ProcessBuilder(su);
+                pb.redirectErrorStream(true);
+                proc = pb.start();
+                fail = null;
+                break;
+            } catch (Exception e) {
+                fail = e;
+                proc = null;
+            }
+        }
+        if (proc == null) throw fail != null ? fail : new Exception("su tidak ditemukan");
         in = new BufferedWriter(new OutputStreamWriter(proc.getOutputStream()));
         out = new BufferedReader(new InputStreamReader(proc.getInputStream()));
     }
@@ -47,7 +61,8 @@ final class Sh {
                 if (l.equals("__NZ_END__")) return sb.toString().trim();
                 sb.append(l).append('\n');
             }
-        } catch (Exception e) { }
+        } catch (Exception e) { lastErr = e.toString(); reset(); return ""; }
+        lastErr = "shell root berhenti (izin root ditolak?)";
         reset();
         return "";
     }

@@ -43,6 +43,7 @@ public class SettingsActivity extends Activity {
         buildHud();
         buildCross();
         buildSide();
+        buildDiag();
         loadModule();
     }
 
@@ -132,6 +133,35 @@ public class SettingsActivity extends Activity {
         box.addView(UI.seek(this, "Posisi vertikal (%)", 10, 90, sp.getInt("side_pos", 50), accent, v -> num("side_pos", v)));
         box.addView(UI.seek(this, "Opacity pegangan", 20, 100, sp.getInt("side_alpha", 60), accent, v -> num("side_alpha", v)));
         box.addView(UI.seek(this, "Opacity panel", 40, 100, sp.getInt("panel_alpha", 92), accent, v -> num("panel_alpha", v)));
+    }
+
+    void buildDiag() {
+        box.addView(UI.header(this, "DIAGNOSTIK", accent));
+        TextView b = UI.text(this, "Jalankan diagnostik root & modul", 13, Color.WHITE, true);
+        b.setBackground(UI.rect(0xFF23232C, dp(4)));
+        b.setPadding(dp(14), dp(10), dp(14), dp(10));
+        b.setOnClickListener(v -> {
+            Toast.makeText(this, "Menjalankan...", Toast.LENGTH_SHORT).show();
+            Sh.bg(() -> {
+                final String id = Sh.run("id");
+                final String err = Sh.lastErr;
+                final String ls = Sh.run("ls -la /data/adb/modules/nitrozone/ /data/adb/modules/nitrozone/bin 2>&1");
+                final String st = Sh.nz("stats diag");
+                final String pk = Sh.run("pm list packages | grep nitrozone");
+                final String out = "id: " + id + "\nlastErr: " + err + "\n\nmodul:\n" + ls + "\n\nnz stats:\n" + st + "\n\npkg: " + pk;
+                runOnUiThread(() -> {
+                    TextView t = UI.text(this, out, 10, Color.WHITE, false);
+                    t.setTypeface(Typeface.MONOSPACE);
+                    t.setTextIsSelectable(true);
+                    LinearLayout c = UI.card(this);
+                    c.addView(t);
+                    ScrollView sv = new ScrollView(this);
+                    sv.addView(c);
+                    UI.dialog(this, sv, 560, Gravity.CENTER, true).show();
+                });
+            });
+        });
+        box.addView(b);
     }
 
     void loadModule() {

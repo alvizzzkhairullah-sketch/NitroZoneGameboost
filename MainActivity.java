@@ -251,21 +251,47 @@ public class MainActivity extends Activity {
         catch (PackageManager.NameNotFoundException e) { return null; }
     }
 
+    List<String> localGames() {
+        List<String> r = new ArrayList<>();
+        for (String x : sp.getString("games", "").split(",")) {
+            String t = x.trim();
+            if (t.matches("[A-Za-z0-9._]+") && !r.contains(t)) r.add(t);
+        }
+        return r;
+    }
+
+    void saveLocal() {
+        StringBuilder sb = new StringBuilder();
+        for (String g : games) {
+            if (sb.length() > 0) sb.append(',');
+            sb.append(g);
+        }
+        sp.edit().putString("games", sb.toString()).apply();
+    }
+
     void loadAll() {
         Sh.bg(() -> {
             final String g = Sh.nz("games");
             final String pt = Sh.nz("playtime");
             final String uid = Sh.run("id -u");
             final String mod = Sh.run("[ -x /data/adb/modules/nitrozone/bin/nz ] && echo yes");
+            final List<String> modList = new ArrayList<>();
+            for (String l : g.split("\n")) {
+                String t = l.trim();
+                if (t.matches("[A-Za-z0-9._]+") && !modList.contains(t)) modList.add(t);
+            }
+            final List<String> merged = localGames();
+            for (String t : modList) if (!merged.contains(t)) merged.add(t);
+            if ("0".equals(uid) && "yes".equals(mod)) {
+                for (String t : merged) if (!modList.contains(t)) Sh.nz("game add " + t);
+            }
             runOnUiThread(() -> {
                 games.clear();
-                for (String l : g.split("\n")) {
-                    String s = l.trim();
-                    if (s.matches("[A-Za-z0-9._]+") && !games.contains(s)) games.add(s);
-                }
+                games.addAll(merged);
+                saveLocal();
                 parsePlay(pt);
                 if (selected == null || !games.contains(selected)) selected = games.isEmpty() ? null : games.get(0);
-                String st = "0".equals(uid) ? ("yes".equals(mod) ? "" : "Modul Nitro Zone tidak ditemukan") : "Root tidak tersedia";
+                String st = "0".equals(uid) ? ("yes".equals(mod) ? "" : "Modul Nitro Zone tidak ditemukan") : "Root gagal: " + Sh.lastErr;
                 if (!Settings.canDrawOverlays(this)) st = (st.isEmpty() ? "" : st + "  •  ") + "Izin overlay belum aktif (Settings)";
                 status.setText(st);
                 renderList();
@@ -342,6 +368,8 @@ public class MainActivity extends Activity {
     void confirmRemove(final String pkg) {
         new AlertDialog.Builder(this).setTitle(labelOf(pkg)).setMessage("Hapus dari daftar game?")
                 .setPositiveButton("Hapus", (d, w) -> Sh.bg(() -> {
+                    games.remove(pkg);
+                    saveLocal();
                     Sh.nz("game rm " + pkg);
                     runOnUiThread(this::loadAll);
                 })).setNegativeButton("Batal", null).show();
@@ -370,7 +398,7 @@ public class MainActivity extends Activity {
                 runOnUiThread(() -> {
                     Intent i = pm.getLaunchIntentForPackage(pkg);
                     if (i != null) startActivity(i);
-                    Toast.makeText(this, "Root/modul tidak aktif, game dibuka tanpa boost", Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, "Boost gagal: " + (Sh.lastErr.isEmpty() ? "modul tidak membalas" : Sh.lastErr), Toast.LENGTH_LONG).show();
                 });
             }
         });

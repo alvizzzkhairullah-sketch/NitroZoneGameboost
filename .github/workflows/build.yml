@@ -1,0 +1,20 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Susun struktur project
+        run: |
+          mkdir -p app/src/main/java/com/nitrozone/hud
+          mv app_build.gradle app/build.gradle
+          mv AndroidManifest.xml app/src/main/
+          mv *.java app/src/main/java/com/nitrozone/hud/
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: 8.7 }
+      - run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: { name: NitroZoneHud-debug, path: app/build/outputs/apk/debug/*.apk }

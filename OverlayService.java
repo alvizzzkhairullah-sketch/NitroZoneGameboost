@@ -18,7 +18,7 @@ public class OverlayService extends Service {
     View cross;
     volatile boolean running;
     Thread worker;
-    Process su;
+    java.lang.Process su;
     Handler ui = new Handler(Looper.getMainLooper());
 
     @Override public IBinder onBind(Intent i) { return null; }

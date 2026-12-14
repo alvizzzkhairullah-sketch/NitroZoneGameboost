@@ -21,7 +21,8 @@ final class GameSettings {
         Sh.bg(() -> {
             final String out = Sh.nz("gcfg get " + pkg);
             final String govs = Sh.nz("govs");
-            a.runOnUiThread(() -> build(a, pkg, label, accent, out, govs));
+            final String ang = Sh.nz("anglecheck");
+            a.runOnUiThread(() -> build(a, pkg, label, accent, out, govs, ang));
         });
     }
 
@@ -34,7 +35,7 @@ final class GameSettings {
         return 0;
     }
 
-    private static void build(Activity a, final String pkg, String label, int accent, String out, String govs) {
+    private static void build(Activity a, final String pkg, String label, int accent, String out, String govs, String ang) {
         final Map<String, String> cfg = new HashMap<>();
         for (String l : out.split("\n")) {
             int i = l.indexOf('=');
@@ -98,7 +99,10 @@ final class GameSettings {
 
         // graphics driver
         c.addView(UI.header(a, "GRAPHICS", accent));
-        c.addView(UI.row(a, "ANGLE driver", "Butuh ANGLE terpasang di HP. Kualitas tekstur diatur di dalam game.",
+        boolean angleOk = !ang.contains("pkg=none") || ang.contains("lib=yes");
+        String angleNote = angleOk ? "ANGLE terdeteksi di HP ini. Kualitas tekstur diatur di dalam game."
+                : "ANGLE TIDAK terdeteksi di HP ini, toggle kemungkinan tidak berefek.";
+        c.addView(UI.row(a, "ANGLE driver", angleNote,
                 UI.toggle(a, "1".equals(cfg.get("angle")), accent, on -> put(pkg, "angle", on ? "1" : "0"))));
 
         TextView note = UI.text(a, "Resolution, FPS dan ANGLE hanya diterapkan saat game dibuka lewat tombol START.", 11, UI.MUTED, false);
@@ -112,3 +116,4 @@ final class GameSettings {
         d.show();
     }
 }
+

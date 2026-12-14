@@ -127,11 +127,11 @@ public class SettingsActivity extends Activity {
         box.addView(UI.header(this, "SIDEBAR (PANEL DALAM GAME)", accent));
         box.addView(UI.row(this, "Sidebar", "Tarik/tap pegangan di tepi layar untuk membuka panel",
                 UI.toggle(this, sp.getBoolean("side_enabled", true), accent, on -> bool("side_enabled", on))));
-        box.addView(UI.segmented(this, new String[]{"Kiri", "Kanan"}, sp.getInt("side", 1), accent, true, i -> num("side", i)));
-        box.addView(UI.seek(this, "Ketebalan pegangan (dp)", 4, 24, sp.getInt("side_thick", 10), accent, v -> num("side_thick", v)));
-        box.addView(UI.seek(this, "Panjang pegangan (% tinggi layar)", 15, 100, sp.getInt("side_len", 35), accent, v -> num("side_len", v)));
+        box.addView(UI.segmented(this, new String[]{"Kiri", "Kanan"}, sp.getInt("side", 0), accent, true, i -> num("side", i)));
+        box.addView(UI.seek(this, "Ketebalan pegangan (dp)", 4, 24, sp.getInt("side_thick", 14), accent, v -> num("side_thick", v)));
+        box.addView(UI.seek(this, "Panjang pegangan (% tinggi layar)", 15, 100, sp.getInt("side_len", 40), accent, v -> num("side_len", v)));
         box.addView(UI.seek(this, "Posisi vertikal (%)", 10, 90, sp.getInt("side_pos", 50), accent, v -> num("side_pos", v)));
-        box.addView(UI.seek(this, "Opacity pegangan", 20, 100, sp.getInt("side_alpha", 60), accent, v -> num("side_alpha", v)));
+        box.addView(UI.seek(this, "Opacity pegangan", 20, 100, sp.getInt("side_alpha", 85), accent, v -> num("side_alpha", v)));
         box.addView(UI.seek(this, "Opacity panel", 40, 100, sp.getInt("panel_alpha", 92), accent, v -> num("panel_alpha", v)));
     }
 
@@ -150,8 +150,9 @@ public class SettingsActivity extends Activity {
                 final String pk = Sh.run("pm list packages | grep nitrozone");
                 String sel = sp.getString("sel", "");
                 final String cd = Sh.nz("cpudebug");
+                final String ad = Sh.nz("angledebug");
                 final String fd = Sh.nz("fpsdebug " + (sel.matches("[A-Za-z0-9._]+") ? sel : ""));
-                final String out = "id: " + id + "\nlastErr: " + err + "\n\nmodul:\n" + ls + "\n\nnz stats:\n" + st + "\n\npkg: " + pk + "\n\nCPU debug:\n" + cd + "\n\nFPS debug:\n" + fd;
+                final String out = "id: " + id + "\nlastErr: " + err + "\n\nmodul:\n" + ls + "\n\nnz stats:\n" + st + "\n\npkg: " + pk + "\n\nCPU debug:\n" + cd + "\n\nFPS debug:\n" + fd + "\n\nANGLE debug:\n" + ad;
                 runOnUiThread(() -> {
                     TextView t = UI.text(this, out, 10, Color.WHITE, false);
                     t.setTypeface(Typeface.MONOSPACE);

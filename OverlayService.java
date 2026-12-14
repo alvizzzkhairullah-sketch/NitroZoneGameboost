@@ -62,6 +62,7 @@ public class OverlayService extends Service {
     JSONObject last;
     float downX;
     long lastHint = 0;
+    int missCount = 0;
     // panel refs
     TextView pCpuBig, pCpuSub, pGpuBig, pGpuSub, pLine, pClean;
     TextView tDnd, tHud, tCross;
@@ -469,6 +470,11 @@ public class OverlayService extends Service {
         last = j;
         String pkg = j.optString("pkg");
         boolean now = games.contains(pkg);
+        if (now) {
+            missCount = 0;
+        } else if (inGame && (missCount++ < 3 || panelV != null)) {
+            now = true; // brief focus changes (system sidebar, popups) must not hide the overlay
+        }
         if (now != inGame) {
             inGame = now;
             applyVisibility();

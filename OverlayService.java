@@ -61,6 +61,7 @@ public class OverlayService extends Service {
     volatile boolean inGame;
     JSONObject last;
     float downX;
+    long lastHint = 0;
     // panel refs
     TextView pCpuBig, pCpuSub, pGpuBig, pGpuSub, pLine, pClean;
     TextView tDnd, tHud, tCross;
@@ -234,15 +235,15 @@ public class OverlayService extends Service {
 
     // ---------------- sidebar handle ----------------
     void addHandle() {
-        final int side = sp.getInt("side", 1);
-        int thick = dp(sp.getInt("side_thick", 10));
+        final int side = sp.getInt("side", 0);
+        int thick = dp(sp.getInt("side_thick", 14));
         DisplayMetrics dm = getResources().getDisplayMetrics();
         int H = dm.heightPixels;
-        int len = H * sp.getInt("side_len", 35) / 100;
+        int len = H * sp.getInt("side_len", 40) / 100;
         int touchW = Math.max(thick, dp(26));
         handleV = new FrameLayout(this);
         View bar = new View(this);
-        bar.setBackground(UI.rect(Cfg.alpha(accent, sp.getInt("side_alpha", 60)), thick / 2f));
+        bar.setBackground(UI.rect(Cfg.alpha(accent, sp.getInt("side_alpha", 85)), thick / 2f));
         handleV.addView(bar, new FrameLayout.LayoutParams(thick, len, (side == 0 ? Gravity.START : Gravity.END) | Gravity.CENTER_VERTICAL));
         WindowManager.LayoutParams l = lp(touchW, len, (side == 0 ? Gravity.START : Gravity.END) | Gravity.CENTER_VERTICAL, true);
         l.y = (sp.getInt("side_pos", 50) - 50) * H / 100;
@@ -275,7 +276,7 @@ public class OverlayService extends Service {
     // ---------------- quick panel ----------------
     void openPanel() {
         if (panelV != null) return;
-        int side = sp.getInt("side", 1);
+        int side = sp.getInt("side", 0);
         int pa = sp.getInt("panel_alpha", 92);
         panelV = new FrameLayout(this);
         panelV.setBackgroundColor(0x66000000);
@@ -471,6 +472,10 @@ public class OverlayService extends Service {
         if (now != inGame) {
             inGame = now;
             applyVisibility();
+            if (now && sp.getBoolean("side_enabled", true) && System.currentTimeMillis() - lastHint > 60000) {
+                lastHint = System.currentTimeMillis();
+                Toast.makeText(this, "Nitro Zone: geser dari tepi " + (sp.getInt("side", 0) == 0 ? "kiri" : "kanan") + " untuk buka panel", Toast.LENGTH_LONG).show();
+            }
         }
         if (hv[0] != null) hv[0].setText(j.optInt("cpu") + "%");
         if (hv[1] != null) hv[1].setText(j.optInt("gpu", -1) < 0 ? "N/A" : j.optInt("gpu") + "%");

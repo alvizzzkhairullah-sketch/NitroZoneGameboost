@@ -196,13 +196,15 @@ public class OverlayService extends Service {
             hudV.addView(cell, clp);
             hv[i] = val;
         }
-        TextView chev = UI.text(this, collapsed ? "˅" : "˄", ts + 4, Color.WHITE, true);
-        chev.setPadding(dp(8), 0, dp(8), 0);
+        ChevronView chev = new ChevronView(this, !collapsed, Color.WHITE);
         chev.setOnClickListener(v -> {
             sp.edit().putBoolean("hud_collapsed", !collapsed).apply();
             rebuild();
         });
-        hudV.addView(chev);
+        int cs = dp(ts + 12);
+        LinearLayout.LayoutParams chlp = new LinearLayout.LayoutParams(cs, cs);
+        chlp.leftMargin = dp(2);
+        hudV.addView(chev, chlp);
         hudLp = lp(-2, -2, Gravity.TOP | Gravity.START, true);
         hudLp.x = sp.getInt("hud_x", dp(90));
         hudLp.y = sp.getInt("hud_y", dp(10));
@@ -456,7 +458,8 @@ public class OverlayService extends Service {
         pGpuSub.setText("GPU " + (g < 0 ? "N/A" : g + "%") + "  " + j.optInt("gpu_t") + "°C");
         int tot = Math.max(1, j.optInt("mem_total"));
         int used = tot - j.optInt("mem_avail");
-        pLine.setText("FPS " + j.optInt("fps") + "  •  RAM " + (used * 100 / tot) + "%  •  BAT " + j.optInt("bat") + "% " + j.optInt("bat_t") + "°C");
+        pLine.setText("FPS " + j.optInt("fps") + "  •  RAM " + (used * 100 / tot) + "%  •  BAT " + j.optInt("bat") + "% " + j.optInt("bat_t") + "°C"
+                + "\nGov " + j.optString("gov") + "  •  Lock " + j.optString("lock"));
         if (tDnd != null) paintTile(tDnd, j.optInt("dnd") == 1);
     }
 

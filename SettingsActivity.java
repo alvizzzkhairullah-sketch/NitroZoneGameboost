@@ -148,7 +148,10 @@ public class SettingsActivity extends Activity {
                 final String ls = Sh.run("ls -la /data/adb/modules/nitrozone/ /data/adb/modules/nitrozone/bin 2>&1");
                 final String st = Sh.nz("stats diag");
                 final String pk = Sh.run("pm list packages | grep nitrozone");
-                final String out = "id: " + id + "\nlastErr: " + err + "\n\nmodul:\n" + ls + "\n\nnz stats:\n" + st + "\n\npkg: " + pk;
+                String sel = sp.getString("sel", "");
+                final String cd = Sh.nz("cpudebug");
+                final String fd = Sh.nz("fpsdebug " + (sel.matches("[A-Za-z0-9._]+") ? sel : ""));
+                final String out = "id: " + id + "\nlastErr: " + err + "\n\nmodul:\n" + ls + "\n\nnz stats:\n" + st + "\n\npkg: " + pk + "\n\nCPU debug:\n" + cd + "\n\nFPS debug:\n" + fd;
                 runOnUiThread(() -> {
                     TextView t = UI.text(this, out, 10, Color.WHITE, false);
                     t.setTypeface(Typeface.MONOSPACE);
